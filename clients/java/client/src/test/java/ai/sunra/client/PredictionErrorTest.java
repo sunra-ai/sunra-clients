@@ -52,6 +52,11 @@ class PredictionErrorTest {
     private static final String PRE_V2_JSON =
             "{\"code\":\"service_provider_error\",\"message\":\"Predict failed. Please try again.\"}";
 
+    private static final String SAFE_CURRENT_SERVICE_FAILURE_JSON =
+            "{\"code\":\"service_provider_error\","
+                    + "\"message\":\"This model is temporarily unavailable. Please try again later.\","
+                    + "\"retryable\":true}";
+
     /** When the API answered, as opposed to when the prediction failed. */
     private static final String RESPONSE_TIMESTAMP = "2026-08-17T09:00:00.000Z";
 
@@ -120,6 +125,30 @@ class PredictionErrorTest {
             assertNull(parsed.getRetryable());
             assertFalse(parsed.toMap().containsKey("reason"));
             assertFalse(parsed.toMap().containsKey("retryable"));
+        }
+
+        @Test
+        void acceptsTheCurrentSafeProjectionWithoutAReason() {
+            final var parsed = PredictionError.fromJson(json(SAFE_CURRENT_SERVICE_FAILURE_JSON));
+
+            assertNotNull(parsed);
+            assertEquals("service_provider_error", parsed.getCode());
+            assertNull(parsed.getReason());
+            assertEquals(Boolean.TRUE, parsed.getRetryable());
+        }
+
+        @Test
+        void keepsDeprecatedHistoricalReasonsParserCompatible() {
+            for (String reason : new String[] {
+                    "provider_account_error", "provider_rejected_input"
+            }) {
+                final var parsed = PredictionError.fromJson(json(
+                        "{\"code\":\"service_provider_error\","
+                                + "\"message\":\"Historical payload\","
+                                + "\"reason\":\"" + reason + "\",\"retryable\":false}"));
+                assertNotNull(parsed);
+                assertEquals(reason, parsed.getReason());
+            }
         }
 
         @Test

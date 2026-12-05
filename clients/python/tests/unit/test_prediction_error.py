@@ -53,6 +53,12 @@ PROD_PRE_V2 = {
     "message": "Predict failed. Please try again.",
 }
 
+SAFE_CURRENT_SERVICE_FAILURE = {
+    "code": "service_provider_error",
+    "message": "This model is temporarily unavailable. Please try again later.",
+    "retryable": True,
+}
+
 # When the API answered, as opposed to when the prediction failed.
 RESPONSE_TIMESTAMP = "2026-08-17T09:00:00.000Z"
 
@@ -98,6 +104,25 @@ class TestAsPredictionError:
         assert parsed == PROD_PRE_V2
         assert "reason" not in parsed
         assert "retryable" not in parsed
+
+    def test_accepts_the_current_safe_projection_without_a_reason(self):
+        assert _as_prediction_error(dict(SAFE_CURRENT_SERVICE_FAILURE)) == (
+            SAFE_CURRENT_SERVICE_FAILURE
+        )
+
+    @pytest.mark.parametrize(
+        "reason", ["provider_account_error", "provider_rejected_input"]
+    )
+    def test_keeps_deprecated_historical_reasons_parser_compatible(self, reason):
+        parsed = _as_prediction_error(
+            {
+                "code": "service_provider_error",
+                "message": "Historical payload",
+                "reason": reason,
+                "retryable": False,
+            }
+        )
+        assert parsed["reason"] == reason
 
     @pytest.mark.parametrize(
         "details",

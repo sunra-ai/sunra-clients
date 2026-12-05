@@ -453,8 +453,8 @@ except sunra_client.SunraClientError as e:
     
     # Access detailed error information
     print(f"Error Code: {e.code}")           # e.g., "invalid_input"
-    print(f"Error Message: {e.message}")     # e.g., "Validation error: seed must be >= 0"
-    print(f"Reason: {e.reason}")             # e.g., "input_validation_failed", or None
+    print(f"Error Message: {e.message}")     # Display only; never parse or classify by this text
+    print(f"Reason: {e.reason}")             # Optional open set; absence is not a classification
     print(f"Retryable: {e.retryable}")       # True / False, or None if the API gave no answer
     print(f"Error Details: {e.details}")     # Additional error details
     print(f"Timestamp: {e.timestamp}")       # When the API responded
@@ -480,11 +480,24 @@ except sunra_client.SunraClientError as e:
         fall_back_to_per_code_default(e.code)
 ```
 
-`e.reason` names the specific cause behind `e.code`
+`e.reason`, when present, names a safe classification behind `e.code`
 (`input_fetch_failed`, `moderation_blocked`, `provider_rate_limited`, …). Both
 `code` and `reason` are **open sets**: new values ship without a
 breaking-change announcement, so treat a `reason` you do not recognise as
-absent and an unknown `code` as `internal_server_error`, and log the raw value.
+absent and an unknown `code` as `internal_server_error`. `reason` may be absent
+for any failure, so do not infer a category from absence and never parse
+`e.message`. Historical payloads containing `provider_account_error` or
+`provider_rejected_input` remain readable, but new failures no longer return
+those reasons.
+
+Current retryable service failures are intentionally generic:
+
+```python
+# e.code == "service_provider_error"       # existing code is preserved
+# e.reason is None
+# e.retryable is True
+# e.message == "This model is temporarily unavailable. Please try again later."
+```
 
 ### Two timestamps, two envelopes
 
@@ -514,9 +527,9 @@ try:
     )
 except sunra_client.SunraClientError as e:
     # e.code: "invalid_input"
-    # e.reason: "input_validation_failed"
+    # e.reason: "input_validation_failed", or None
     # e.retryable: False
-    # e.message: "Validation error: seed must be >= 0"
+    # e.message is safe display text; do not parse it for field names or limits
     pass
 ```
 

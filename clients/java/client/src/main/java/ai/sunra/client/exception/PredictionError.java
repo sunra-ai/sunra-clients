@@ -23,6 +23,12 @@ import java.util.Map;
  * {@code unknown_error_code} for a failure it could recover no classification
  * for.
  *
+ * <p>{@code message} is display text only and must never be parsed to classify
+ * a failure. {@code reason} may be absent for any failure; absence is not a
+ * classification signal. Historical payloads may still contain deprecated
+ * {@code provider_account_error} or {@code provider_rejected_input} reasons,
+ * which this parser deliberately continues to accept.
+ *
  * <p>This type exists as much to remove duplication as to model the contract:
  * before it, the same hand-rolled {@code errorObject.has("x")} ladder was
  * written out four times across the sync and async queue clients, and the four
@@ -123,7 +129,7 @@ public final class PredictionError {
         return code;
     }
 
-    /** Human-readable, and explicitly NOT parse-stable. Do not match on it. */
+    /** Display text only; explicitly NOT parse-stable. Never classify by matching it. */
     public String getMessage() {
         return message;
     }
@@ -131,8 +137,7 @@ public final class PredictionError {
     /**
      * Machine-readable fine-grained cause ({@code input_fetch_failed},
      * {@code moderation_blocked}, {@code provider_rate_limited}, …), or null
-     * when the failure was never classified. Absence carries no meaning of its
-     * own.
+     * when no safe reason was published. Absence carries no meaning of its own.
      */
     @Nullable
     public String getReason() {

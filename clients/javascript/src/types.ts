@@ -52,6 +52,7 @@ export interface SunraInQueueQueueStatus extends SunraBaseQueueStatus {
 export interface SunraInProgressQueueStatus extends SunraBaseQueueStatus {
   status: 'IN_PROGRESS';
   response_url: string;
+  /** Optional, bounded Sunra-local progress text; unsafe entries may be omitted. */
   logs?: string
 }
 
@@ -73,12 +74,14 @@ export interface SunraInProgressQueueStatus extends SunraBaseQueueStatus {
 export interface SunraPredictionError {
   /** Coarse classification. Open set; never string-match `message` instead. */
   code: string;
-  /** Human-readable, and explicitly NOT parse-stable. Do not match on it. */
+  /** Display text only. It is NOT parse-stable and must never classify errors. */
   message: string;
   /**
    * Machine-readable fine-grained cause (`input_fetch_failed`,
    * `moderation_blocked`, `provider_rate_limited`, …). Absent when the failure
-   * was never classified — absence carries no meaning of its own.
+   * was not published — absence carries no meaning of its own. Historical
+   * payloads may still contain deprecated provider_* values; accept them, but
+   * do not expect new failures to generate them.
    */
   reason?: string;
   /**
@@ -105,6 +108,7 @@ export interface SunraPredictionError {
 export interface SunraCompletedQueueStatus extends SunraBaseQueueStatus {
   status: 'COMPLETED';
   response_url: string;
+  /** Optional and bounded. Failed responses never expose a `logs_url`. */
   logs?: string;
   metrics?: SunraMetrics;
   success: boolean;

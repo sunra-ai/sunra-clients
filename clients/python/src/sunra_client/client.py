@@ -307,8 +307,8 @@ class Queued(Status):
 
 @dataclass
 class InProgress(Status):
-    """Indicates the request is currently being processed. If the status operation called
-    log objects."""
+    """The request is being processed. Logs are optional, bounded Sunra-local
+    progress text; unsafe or unclassified entries may be omitted."""
 
     logs: str | None = field(default=None)
 
@@ -316,8 +316,8 @@ class InProgress(Status):
 @dataclass
 class Completed(Status):
     """Indicates the request has been completed and the result can be gathered. Metrics
-    might contain the inference time, and other internal metadata (number of tokens
-    processed, etc.)."""
+    might contain inference time. Logs remain optional and bounded; a failed
+    response never exposes a ``logs_url``."""
 
     logs: str | None = field(default=None)
     metrics: dict[str, Any] = field(default_factory=dict)

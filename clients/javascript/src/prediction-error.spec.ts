@@ -42,6 +42,12 @@ const PROD_PRE_V2: SunraPredictionError = {
   message: 'Predict failed. Please try again.',
 }
 
+const SAFE_CURRENT_SERVICE_FAILURE: SunraPredictionError = {
+  code: 'service_provider_error',
+  message: 'This model is temporarily unavailable. Please try again later.',
+  retryable: true,
+}
+
 /** The wire body `GET /queue/requests/:id` returns for a failed prediction. */
 const predictionFailedBody = (error: SunraPredictionError) => ({
   error: {
@@ -76,6 +82,26 @@ describe('asPredictionError — a guard, not a cast', () => {
     expect(parsed).not.toHaveProperty('reason')
     expect(parsed).not.toHaveProperty('retryable')
   })
+
+  it('accepts the current safe projection with no reason', () => {
+    expect(asPredictionError({ ...SAFE_CURRENT_SERVICE_FAILURE })).toEqual(
+      SAFE_CURRENT_SERVICE_FAILURE,
+    )
+  })
+
+  it.each(['provider_account_error', 'provider_rejected_input'])(
+    'keeps deprecated historical reason %s parser-compatible',
+    (reason) => {
+      expect(
+        asPredictionError({
+          code: 'service_provider_error',
+          message: 'Historical payload',
+          reason,
+          retryable: false,
+        }),
+      ).toMatchObject({ reason })
+    },
+  )
 
   it.each([
     ['undefined', undefined],
