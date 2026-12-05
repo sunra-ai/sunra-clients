@@ -4,6 +4,26 @@ from unittest.mock import patch
 
 import sunra_client
 from sunra_client.auth import _global_config, MissingCredentialsError
+from sunra_client.client import Completed, InProgress, _BaseRequestHandle
+
+
+def test_missing_optional_logs_do_not_break_status_parsing():
+    handle = _BaseRequestHandle(
+        request_id="pd_test",
+        response_url="https://api.sunra.ai/result",
+        status_url="https://api.sunra.ai/status",
+        cancel_url="https://api.sunra.ai/cancel",
+    )
+
+    in_progress = handle._parse_status({"status": "IN_PROGRESS"})
+    failed = handle._parse_status(
+        {"status": "COMPLETED", "success": False, "error": {"code": "x"}}
+    )
+
+    assert isinstance(in_progress, InProgress)
+    assert in_progress.logs == ""
+    assert isinstance(failed, Completed)
+    assert failed.logs == ""
 
 
 def test_config_sets_global_credentials():
