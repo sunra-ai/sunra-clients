@@ -52,24 +52,33 @@ jobs:
         # toolchains before merge; this gate protects the npm artifacts
         run: pnpm turbo run build lint test --filter='!demo-*' --filter='!sunra_client' --filter='!ai.sunra.client:sunra-client'
 
-      - name: Version packages (changesets + stub sync)
+      - name: Version packages and verify main before publishing
         run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          remote_main() {
+            git ls-remote --exit-code origin refs/heads/main | cut -f1
+          }
+          test "$(remote_main)" = "$GITHUB_SHA"
+          # Changesets may commit the version bump itself, before stub sync.
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
           pnpm changeset version
           (cd clients/python && node sync-version.js)
           (cd clients/java && node sync-version.js)
 
-      - name: Commit version bump
-        env:
-          HUSKY: "0"
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          if ! git diff --quiet; then
-            git add -A
-            git commit --no-verify -m "chore(release): version packages"
-            git push origin HEAD:main
-          else
-            echo "no version changes to commit"
+          git add -- clients/python/pyproject.toml clients/java/build.gradle.kts
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): sync SDK versions"
+          fi
+          test -z "$(git status --porcelain)"
+          release_sha=$(git rev-parse HEAD)
+          if [ "$release_sha" != "$GITHUB_SHA" ]; then
+            git push origin HEAD:refs/heads/main
+          fi
+          if [ "$(remote_main)" != "$release_sha" ]; then
+            echo "::error::Remote main does not match the release commit. Stopping before publication."
+            exit 1
           fi
 
       - name: Publish to npm
@@ -77,6 +86,7 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
+          test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
           pnpm changeset publish
           git push origin --tags
 
@@ -90,4 +100,5 @@ jobs:
           cd clients/python
           python3 -m pip install --quiet build twine
           python3 -m build
+          test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
           python3 -m twine upload dist/*
