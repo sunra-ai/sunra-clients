@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { describeModel } from './llm.js';
 import { MCPError } from '../../types/index.js';
 
 const listModelsSchema = z.object({
@@ -24,7 +25,10 @@ export const listModelsTool = {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
 
-      const models = await response.json();
+      const catalog = await response.json();
+      const models = Array.isArray(catalog) ? catalog.map(describeModel) : { ...catalog };
+      if (Array.isArray(catalog.data)) models.data = catalog.data.map(describeModel);
+      if (Array.isArray(catalog.models)) models.models = catalog.models.map(describeModel);
 
       return {
         content: [
@@ -32,8 +36,8 @@ export const listModelsTool = {
             type: 'text' as const,
             text: JSON.stringify({
               success: true,
-              total: Array.isArray(models) ? models.length : (models.total || 0),
-              models: models,
+              total: Array.isArray(models) ? models.length : (models.total ?? models.data?.length ?? models.models?.length ?? 0),
+              models,
             }, null, 2),
           },
         ],

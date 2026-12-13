@@ -104,7 +104,7 @@ Add the following to your Claude Desktop configuration file:
 
 - `list-models` - List all available models
 - `search-models` - Search for models by name or description
-- `model-schema` - Get input and output schemas for a specific model endpoint
+- `model-schema` - Get prediction schemas or a direct LLM API example
 
 ### File Management
 
@@ -118,12 +118,12 @@ Add the following to your Claude Desktop configuration file:
 
 ### Model Schema Tool
 
-The `model-schema` tool now accepts a model slug in the format `owner/model/endpoint` and returns only the input and output schemas:
+Pass `owner/model/endpoint` to `model-schema`. The endpoint can include slashes.
 
-```bash
-# Get schema for a specific model endpoint
-model-schema --modelSlug "black-forest-labs/flux-kontext-max/text-to-image"
-```
+- `black-forest-labs/flux-kontext-max/text-to-image` returns prediction input and output schemas.
+- `openai/gpt-6.3-astra/chat/completions` and `openai/gpt-6.3-astra/responses` return a direct API URL, a JSON request example and a documentation link. Both schema fields are `null` for these examples.
+
+For LLMs, `list-models` and `search-models` replace the obsolete `openapi` link with `apiBaseUrl` and `queueSupported: false`. Use `model-schema` for endpoint details. Discovery does not send a prompt. A separate authenticated POST to the LLM API incurs usage charges. `submit` and `subscribe` only use the prediction queue.
 
 #### Reference Resolution
 

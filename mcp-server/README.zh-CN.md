@@ -104,7 +104,7 @@ sunra-mcp-server [options]
 
 - `list-models` - 列出所有可用模型
 - `search-models` - 按名称或描述搜索模型
-- `model-schema` - 获取特定模型端点的输入和输出模式
+- `model-schema` - 获取预测任务模式或 LLM 直连示例
 
 ### 文件管理
 
@@ -118,12 +118,12 @@ sunra-mcp-server [options]
 
 ### 模型模式工具
 
-`model-schema` 工具现在接受格式为 `owner/model/endpoint` 的模型标识符，并仅返回输入和输出模式：
+向 `model-schema` 传入 `owner/model/endpoint`，其中 endpoint 可以包含斜杠。
 
-```bash
-# 获取特定模型端点的模式
-model-schema --modelSlug "black-forest-labs/flux-kontext-max/text-to-image"
-```
+- `black-forest-labs/flux-kontext-max/text-to-image` 返回预测任务的输入和输出模式。
+- `openai/gpt-6.3-astra/chat/completions` 和 `openai/gpt-6.3-astra/responses` 返回直连地址、JSON 请求示例和文档链接。两个模式字段均为 `null`。
+
+对于 LLM，`list-models` 和 `search-models` 用 `apiBaseUrl` 和 `queueSupported: false` 替代失效的 `openapi` 链接。用 `model-schema` 查询具体端点。查询不会发送提示词。实际调用需另行向 LLM API 发起经身份验证的 POST 请求，按用量计费。`submit` 和 `subscribe` 只走预测队列。
 
 #### 引用解析
 

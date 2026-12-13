@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { describeModel } from './llm.js';
 import { MCPError } from '../../types/index.js';
 
 const searchModelsSchema = z.object({
@@ -26,7 +27,7 @@ export const searchModelsTool = {
       }
 
       const allModels = await response.json();
-      const models = Array.isArray(allModels) ? allModels : (allModels.data || []);
+      const models = Array.isArray(allModels) ? allModels : (allModels.data ?? allModels.models ?? []);
 
       // Filter models by keywords
       const keywords = args.keywords.toLowerCase().split(/\s+/);
@@ -54,7 +55,7 @@ export const searchModelsTool = {
               keywords: args.keywords,
               totalSearched: models.length,
               found: filteredModels.length,
-              data: filteredModels,
+              data: filteredModels.map(describeModel),
             }, null, 2),
           },
         ],

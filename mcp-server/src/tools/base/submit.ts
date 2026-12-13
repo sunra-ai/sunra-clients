@@ -10,7 +10,7 @@ const submitSchema = z.object({
 
 export const submitTool = {
   name: 'submit',
-  description: 'Submit a request to the Sunra queue for processing',
+  description: 'Submit a queued prediction. For LLMs, use model-schema for direct API instructions.',
   parameters: submitSchema,
   execute: async (args: z.infer<typeof submitSchema>) => {
     try {

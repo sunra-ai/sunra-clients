@@ -1,8 +1,9 @@
 import { z } from 'zod';
+import { describeLlmEndpoint } from './llm.js';
 import { MCPError } from '../../types/index.js';
 
 const modelSchemaSchema = z.object({
-  modelSlug: z.string().min(1).describe('The model slug in format "owner/model/endpoint" to get the schema for'),
+  modelSlug: z.string().min(1).describe('The model slug in format "owner/model/endpoint" (endpoint may contain slashes, e.g. chat/completions)'),
 });
 
 interface OpenAPISchema {
@@ -39,14 +40,14 @@ interface OpenAPISchema {
 
 function parseModelSlug(modelSlug: string): { owner: string; model: string; endpoint: string } {
   const parts = modelSlug.split('/');
-  if (parts.length !== 3) {
+  if (parts.length < 3 || parts.some(part => !part || /\s/.test(part))) {
     throw new MCPError('INVALID_MODEL_SLUG', `Invalid model slug format. Expected "owner/model/endpoint", got "${modelSlug}"`);
   }
 
   return {
     owner: parts[0],
     model: parts[1],
-    endpoint: parts[2]
+    endpoint: parts.slice(2).join('/')
   };
 }
 
@@ -111,7 +112,7 @@ function resolveReferences(schema: any, document: OpenAPISchema, visited: Set<st
 
 export const modelSchemaTool = {
   name: 'model-schema',
-  description: 'Get the input and output JSON schemas for a specific AI model endpoint from its OpenAPI specification',
+  description: 'Get prediction input/output schemas or a direct API request example for an LLM endpoint',
   parameters: modelSchemaSchema,
   execute: async (args: z.infer<typeof modelSchemaSchema>) => {
     try {
@@ -131,7 +132,7 @@ export const modelSchemaTool = {
       }
 
       const allModels = await modelsResponse.json();
-      const models = Array.isArray(allModels) ? allModels : (allModels.data || []);
+      const models = Array.isArray(allModels) ? allModels : (allModels.data ?? allModels.models ?? []);
 
       // Find the specific model by matching owner and model name
       const foundModel = models.find((m: any) =>
@@ -146,6 +147,16 @@ export const modelSchemaTool = {
       const endpointData = foundModel.endpoints?.find((ep: any) => ep.name === endpoint);
       if (!endpointData) {
         throw new MCPError('ENDPOINT_NOT_FOUND', `Endpoint '${endpoint}' not found for model '${owner}/${model}'`);
+      }
+
+      if (foundModel.metadata?.is_llm === true) {
+        const guidance = describeLlmEndpoint(foundModel.alias || `${owner}/${model}`, endpoint);
+        return {
+          content: [{
+            type: 'text' as const,
+            text: JSON.stringify({ success: true, modelSlug: args.modelSlug, owner, model, endpoint, ...guidance }, null, 2),
+          }],
+        };
       }
 
       if (!foundModel.openapi) {
