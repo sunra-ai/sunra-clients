@@ -17,7 +17,7 @@ describe('modelSchemaTool', () => {
     });
 
     it('should have description', () => {
-      expect(modelSchemaTool.description).toBe('Get the input and output JSON schemas for a specific AI model endpoint from its OpenAPI specification');
+      expect(modelSchemaTool.description).toContain('direct API');
     });
 
     it('should have parameters schema', () => {

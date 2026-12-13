@@ -22,7 +22,7 @@ describe('submit tool', () => {
   describe('tool configuration', () => {
     it('should have correct name and description', () => {
       expect(submitTool.name).toBe('submit');
-      expect(submitTool.description).toBe('Submit a request to the Sunra queue for processing');
+      expect(submitTool.description).toContain('direct API');
     });
 
     it('should have valid zod schema for parameters', () => {

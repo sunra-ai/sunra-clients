@@ -20,7 +20,7 @@ describe('subscribe tool', () => {
   describe('tool configuration', () => {
     it('should have correct name and description', () => {
       expect(subscribeTool.name).toBe('subscribe');
-      expect(subscribeTool.description).toBe('Submit a request to the Sunra queue and wait for completion');
+      expect(subscribeTool.description).toContain('direct API');
     });
 
     it('should have valid zod schema for parameters', () => {

@@ -14,7 +14,7 @@ const subscribeSchema = z.object({
 
 export const subscribeTool = {
   name: 'subscribe',
-  description: 'Submit a request to the Sunra queue and wait for completion',
+  description: 'Submit a queued prediction and wait for completion. For LLMs, use model-schema for direct API instructions.',
   parameters: subscribeSchema,
   execute: async (args: z.infer<typeof subscribeSchema>) => {
     try {
