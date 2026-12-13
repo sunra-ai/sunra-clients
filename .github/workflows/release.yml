@@ -86,6 +86,7 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
+          test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
           pnpm changeset publish
           git push origin --tags
 
@@ -99,4 +100,5 @@ jobs:
           cd clients/python
           python3 -m pip install --quiet build twine
           python3 -m build
+          test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
           python3 -m twine upload dist/*
